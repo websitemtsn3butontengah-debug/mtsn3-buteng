@@ -1,0 +1,6 @@
+{
+  "name": "Cendekia Nusantara — Portal Akademik & PPDB Daring",
+  "description": "Situs resmi lembaga pendidikan Cendekia Nusantara yang mengintegrasikan Sistem Informasi Akademik (SIAKAD) dan Pendaftaran Peserta Didik Baru (PPDB) secara daring.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
