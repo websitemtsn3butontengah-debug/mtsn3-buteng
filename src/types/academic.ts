@@ -196,6 +196,48 @@ export interface PtspRequest {
   updatedAt?: Timestamp;
 }
 
+export interface PtspContactSetting {
+  officeLocation: string;
+  serviceHours: string;
+  officePhone?: string;
+  whatsappNumber?: string;
+  email: string;
+  updatedAt?: Timestamp;
+}
+
+export type PtspSurveyServiceType = PtspServiceType | 'Layanan Umum PTSP';
+
+export interface PtspSurvey {
+  id: string;
+  respondentUid: string;
+  respondentName: string;
+  respondentRole: PtspRequesterRole;
+  serviceType: PtspSurveyServiceType;
+  speedRating: number;
+  clarityRating: number;
+  attitudeRating: number;
+  overallRating: number;
+  comment?: string;
+  createdAt?: Timestamp;
+}
+
+export const DEFAULT_PTSP_CONTACT: Omit<PtspContactSetting, 'updatedAt'> = {
+  officeLocation: 'Kec. Mawasangka, Kab. Buton Tengah, Sulawesi Tenggara',
+  serviceHours: 'Senin – Sabtu, 07:30 – 14:00 WITA',
+  officePhone: '',
+  whatsappNumber: '',
+  email: 'mtsn3butontengahmawasangka@gmail.com',
+};
+
+export function normalizeWhatsAppDigits(raw: string): string {
+  const digits = raw.replace(/\D/g, '');
+  if (!digits) return '';
+  if (digits.startsWith('0')) {
+    return `62${digits.slice(1)}`;
+  }
+  return digits;
+}
+
 export const BOOTSTRAPPED_ADMIN_EMAIL = 'mtsn3butontengahmawasangka@gmail.com';
 
 // Verbatim constraints synchronized with firebase-blueprint.json

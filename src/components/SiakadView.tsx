@@ -35,10 +35,13 @@ import {
   computeFinalScore,
   computePredicate,
   Course,
+  DEFAULT_PTSP_CONTACT,
   formatRoleLabel,
   GradeRecord,
   PpdbApplication,
+  PtspContactSetting,
   PtspRequest,
+  PtspSurvey,
   SemesterOption,
   StudentRecord,
   UserProfile,
@@ -85,6 +88,9 @@ export function SiakadView({ courses, announcements, onRefreshPublic }: SiakadVi
   const [attendance, setAttendance] = useState<AttendanceRecord[]>([]);
   const [ppdbApps, setPpdbApps] = useState<PpdbApplication[]>([]);
   const [ptspRequests, setPtspRequests] = useState<PtspRequest[]>([]);
+  const [ptspSurveys, setPtspSurveys] = useState<PtspSurvey[]>([]);
+  const [ptspContact, setPtspContact] =
+    useState<Omit<PtspContactSetting, 'updatedAt'>>(DEFAULT_PTSP_CONTACT);
 
   // Grade Entry Form (Staff)
   const [gradeStudentUid, setGradeStudentUid] = useState('');
@@ -148,13 +154,17 @@ export function SiakadView({ courses, announcements, onRefreshPublic }: SiakadVi
 
       // Load Admin-only collections
       if (isAdmin) {
-        const [ppdbSnap, ptspSnap, usersSnap] = await Promise.all([
+        const [ppdbSnap, ptspSnap, surveysSnap, settingSnap, usersSnap] = await Promise.all([
           getDocs(
             query(collection(db, 'ppdb_applications'), orderBy('createdAt', 'desc'), limit(50))
           ),
           getDocs(
             query(collection(db, 'ptsp_requests'), orderBy('createdAt', 'desc'), limit(50))
           ),
+          getDocs(
+            query(collection(db, 'ptsp_surveys'), orderBy('createdAt', 'desc'), limit(50))
+          ),
+          getDoc(doc(db, 'site_settings', 'ptsp')),
           getDocs(query(collection(db, 'users'), limit(50))),
         ]);
         setPpdbApps(
@@ -169,6 +179,22 @@ export function SiakadView({ courses, announcements, onRefreshPublic }: SiakadVi
             ...(d.data() as Omit<PtspRequest, 'id'>),
           }))
         );
+        setPtspSurveys(
+          surveysSnap.docs.map((d) => ({
+            id: d.id,
+            ...(d.data() as Omit<PtspSurvey, 'id'>),
+          }))
+        );
+        if (settingSnap.exists()) {
+          const data = settingSnap.data() as PtspContactSetting;
+          setPtspContact({
+            officeLocation: data.officeLocation || DEFAULT_PTSP_CONTACT.officeLocation,
+            serviceHours: data.serviceHours || DEFAULT_PTSP_CONTACT.serviceHours,
+            officePhone: data.officePhone || '',
+            whatsappNumber: data.whatsappNumber || '',
+            email: data.email || DEFAULT_PTSP_CONTACT.email,
+          });
+        }
         setAllUsers(usersSnap.docs.map((d) => d.data() as UserProfile));
       }
     } catch (error) {
@@ -1078,7 +1104,12 @@ export function SiakadView({ courses, announcements, onRefreshPublic }: SiakadVi
               )}
 
               {activeTab === 'ptsp_admin' && isAdmin && (
-                <PtspAdminPanel requests={ptspRequests} onRefresh={loadSiakadData} />
+                <PtspAdminPanel
+                  requests={ptspRequests}
+                  surveys={ptspSurveys}
+                  contactSetting={ptspContact}
+                  onRefresh={loadSiakadData}
+                />
               )}
 
               {activeTab === 'direktori_admin' && isAdmin && (

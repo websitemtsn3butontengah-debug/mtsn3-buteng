@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   deleteDoc,
   doc,
@@ -9,6 +9,7 @@ import {
 import {
   CheckCircle2,
   Plus,
+  Star,
   Trash2,
   UserCheck,
 } from 'lucide-react';
@@ -19,6 +20,7 @@ import {
   BLUEPRINT_LIMITS,
   Course,
   DayOfWeek,
+  DEFAULT_PTSP_CONTACT,
   formatPpdbStatusLabel,
   formatPtspStatusLabel,
   formatRoleLabel,
@@ -26,8 +28,10 @@ import {
   MajorType,
   PpdbApplication,
   PpdbStatus,
+  PtspContactSetting,
   PtspRequest,
   PtspStatus,
+  PtspSurvey,
   SemesterOption,
   StudentRecord,
   UserProfile,
@@ -868,10 +872,18 @@ export function DirectoryAdminPanel({
 
 interface PtspAdminPanelProps {
   requests: PtspRequest[];
+  surveys: PtspSurvey[];
+  contactSetting: Omit<PtspContactSetting, 'updatedAt'>;
   onRefresh: () => Promise<void>;
 }
 
-export function PtspAdminPanel({ requests, onRefresh }: PtspAdminPanelProps) {
+export function PtspAdminPanel({
+  requests,
+  surveys,
+  contactSetting,
+  onRefresh,
+}: PtspAdminPanelProps) {
+  const [subView, setSubView] = useState<'tiket' | 'kontak' | 'skm'>('tiket');
   const [statusFilter, setStatusFilter] = useState<'Semua' | PtspStatus>('Semua');
   const [selectedReq, setSelectedReq] = useState<PtspRequest | null>(null);
   const [nextStatus, setNextStatus] = useState<PtspStatus>('diproses');
@@ -879,9 +891,30 @@ export function PtspAdminPanel({ requests, onRefresh }: PtspAdminPanelProps) {
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
 
+  // Contact setting form state
+  const [officeLocation, setOfficeLocation] = useState(contactSetting.officeLocation);
+  const [serviceHours, setServiceHours] = useState(contactSetting.serviceHours);
+  const [officePhone, setOfficePhone] = useState(contactSetting.officePhone || '');
+  const [whatsappNumber, setWhatsappNumber] = useState(contactSetting.whatsappNumber || '');
+  const [email, setEmail] = useState(contactSetting.email);
+  const [contactError, setContactError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setOfficeLocation(contactSetting.officeLocation);
+    setServiceHours(contactSetting.serviceHours);
+    setOfficePhone(contactSetting.officePhone || '');
+    setWhatsappNumber(contactSetting.whatsappNumber || '');
+    setEmail(contactSetting.email);
+  }, [contactSetting]);
+
   const filtered = requests.filter(
     (req) => statusFilter === 'Semua' || req.status === statusFilter
   );
+
+  const avgSkmScore =
+    surveys.length > 0
+      ? (surveys.reduce((sum, s) => sum + s.overallRating, 0) / surveys.length).toFixed(2)
+      : '—';
 
   const openProcess = (req: PtspRequest) => {
     setSelectedReq(req);
@@ -914,6 +947,57 @@ export function PtspAdminPanel({ requests, onRefresh }: PtspAdminPanelProps) {
     }
   };
 
+  const handleSaveContact = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setContactError(null);
+    setFeedback(null);
+
+    const loc = officeLocation.trim() || DEFAULT_PTSP_CONTACT.officeLocation;
+    const hrs = serviceHours.trim() || DEFAULT_PTSP_CONTACT.serviceHours;
+    const mail = email.trim() || DEFAULT_PTSP_CONTACT.email;
+    const phoneVal = officePhone.trim();
+    const waVal = whatsappNumber.trim();
+
+    if (loc.length < 5 || loc.length > 200) {
+      setContactError('Alamat kantor wajib diisi 5–200 karakter.');
+      return;
+    }
+    if (hrs.length < 5 || hrs.length > 120) {
+      setContactError('Jam layanan wajib diisi 5–120 karakter.');
+      return;
+    }
+    if (phoneVal && !/^[0-9+\-\s()]{1,24}$/.test(phoneVal)) {
+      setContactError('Nomor telepon kantor hanya boleh angka, spasi, +, -, atau tanda kurung.');
+      return;
+    }
+    if (waVal && !/^[0-9+\-\s]{1,20}$/.test(waVal)) {
+      setContactError('Nomor WhatsApp hanya boleh angka, spasi, +, atau - (maks. 20 karakter).');
+      return;
+    }
+    if (mail.length < 5 || mail.length > 120 || !mail.includes('@')) {
+      setContactError('Alamat email resmi tidak valid.');
+      return;
+    }
+
+    setSaving(true);
+    try {
+      await setDoc(doc(db, 'site_settings', 'ptsp'), {
+        officeLocation: loc,
+        serviceHours: hrs,
+        officePhone: phoneVal,
+        whatsappNumber: waVal,
+        email: mail,
+        updatedAt: serverTimestamp(),
+      });
+      setFeedback('Pengaturan kontak Kantor PTSP & WhatsApp resmi berhasil diperbarui.');
+      await onRefresh();
+    } catch (error) {
+      handleFirestoreError(error, OperationType.WRITE, 'site_settings/ptsp');
+    } finally {
+      setSaving(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -922,25 +1006,30 @@ export function PtspAdminPanel({ requests, onRefresh }: PtspAdminPanelProps) {
             Loket Admin PTSP (Pelayanan Terpadu Satu Pintu)
           </h2>
           <p className="text-xs text-stone-500 mt-1">
-            Tindak lanjuti permohonan surat, legalisir, mutasi, serta pertanyaan layanan publik.
+            Kelola permohonan layanan publik, nomor WhatsApp resmi kantor PTSP, dan hasil Survei
+            Kepuasan Masyarakat.
           </p>
         </div>
 
         <div className="flex items-center gap-1 p-1 bg-stone-100 rounded-lg overflow-x-auto">
-          {(['Semua', 'diajukan', 'diproses', 'siap_diambil', 'selesai', 'ditolak'] as const).map(
-            (st) => (
-              <button
-                key={st}
-                type="button"
-                onClick={() => setStatusFilter(st)}
-                className={`px-3 py-1.5 text-xs font-medium rounded-md whitespace-nowrap shrink-0 cursor-pointer ${
-                  statusFilter === st ? 'bg-white text-stone-900 shadow-xs' : 'text-stone-600'
-                }`}
-              >
-                {st === 'Semua' ? 'Semua' : formatPtspStatusLabel(st)}
-              </button>
-            )
-          )}
+          {(
+            [
+              { id: 'tiket', label: `Tiket Layanan (${requests.length})` },
+              { id: 'kontak', label: 'Kontak & WhatsApp' },
+              { id: 'skm', label: `Hasil SKM (${surveys.length})` },
+            ] as const
+          ).map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setSubView(tab.id)}
+              className={`px-3 py-1.5 text-xs font-medium rounded-md whitespace-nowrap shrink-0 cursor-pointer ${
+                subView === tab.id ? 'bg-white text-stone-900 shadow-xs' : 'text-stone-600'
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
         </div>
       </div>
 
@@ -951,59 +1040,249 @@ export function PtspAdminPanel({ requests, onRefresh }: PtspAdminPanelProps) {
         </div>
       )}
 
-      {filtered.length === 0 ? (
-        <div className="bg-white border border-stone-200 rounded-xl p-10 text-center">
-          <p className="text-sm font-medium text-stone-800">
-            Belum ada permohonan layanan PTSP pada filter ini
-          </p>
-        </div>
-      ) : (
-        <div className="bg-white border border-stone-200 rounded-xl overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="border-b border-stone-200 bg-[#FAF9F6] text-xs font-semibold text-stone-600">
-                  <th className="py-3 px-4">No. Tiket</th>
-                  <th className="py-3 px-4">Pemohon</th>
-                  <th className="py-3 px-4">Jenis Layanan</th>
-                  <th className="py-3 px-4">Pengambilan</th>
-                  <th className="py-3 px-4">Status</th>
-                  <th className="py-3 px-4 text-right">Aksi</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-stone-100 text-sm">
-                {filtered.map((req) => (
-                  <tr key={req.id} className="hover:bg-stone-50/70">
-                    <td className="py-3 px-4 font-mono text-xs text-[#1E3A8A] tabular-nums whitespace-nowrap">
-                      {req.ticketNumber}
-                    </td>
-                    <td className="py-3 px-4">
-                      <p className="font-medium text-stone-900">{req.requesterName}</p>
-                      <p className="text-xs text-stone-500 tabular-nums">
-                        {req.requesterRole} · {req.phone}
-                      </p>
-                    </td>
-                    <td className="py-3 px-4">
-                      <p className="text-xs font-medium text-stone-900">{req.serviceType}</p>
-                      <p className="text-xs text-stone-500 line-clamp-1">{req.purpose}</p>
-                    </td>
-                    <td className="py-3 px-4 text-xs text-stone-700">{req.deliveryMethod}</td>
-                    <td className="py-3 px-4 text-xs font-medium text-stone-800 whitespace-nowrap">
-                      {formatPtspStatusLabel(req.status)}
-                    </td>
-                    <td className="py-3 px-4 text-right whitespace-nowrap">
-                      <button
-                        type="button"
-                        onClick={() => openProcess(req)}
-                        className="px-3 py-1.5 text-xs font-semibold bg-[#1E3A8A] text-white rounded-md hover:bg-[#172D6E] cursor-pointer"
-                      >
-                        Proses Tiket
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+      {subView === 'tiket' && (
+        <>
+          <div className="flex items-center gap-1 p-1 bg-stone-100 rounded-lg overflow-x-auto w-fit">
+            {(
+              ['Semua', 'diajukan', 'diproses', 'siap_diambil', 'selesai', 'ditolak'] as const
+            ).map((st) => (
+              <button
+                key={st}
+                type="button"
+                onClick={() => setStatusFilter(st)}
+                className={`px-3 py-1.5 text-xs font-medium rounded-md whitespace-nowrap shrink-0 cursor-pointer ${
+                  statusFilter === st ? 'bg-white text-stone-900 shadow-xs' : 'text-stone-600'
+                }`}
+              >
+                {st === 'Semua' ? 'Semua' : formatPtspStatusLabel(st)}
+              </button>
+            ))}
+          </div>
+
+          {filtered.length === 0 ? (
+            <div className="bg-white border border-stone-200 rounded-xl p-10 text-center">
+              <p className="text-sm font-medium text-stone-800">
+                Belum ada permohonan layanan PTSP pada filter ini
+              </p>
+            </div>
+          ) : (
+            <div className="bg-white border border-stone-200 rounded-xl overflow-hidden">
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="border-b border-stone-200 bg-[#FAF9F6] text-xs font-semibold text-stone-600">
+                      <th className="py-3 px-4">No. Tiket</th>
+                      <th className="py-3 px-4">Pemohon</th>
+                      <th className="py-3 px-4">Jenis Layanan</th>
+                      <th className="py-3 px-4">Pengambilan</th>
+                      <th className="py-3 px-4">Status</th>
+                      <th className="py-3 px-4 text-right">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-stone-100 text-sm">
+                    {filtered.map((req) => (
+                      <tr key={req.id} className="hover:bg-stone-50/70">
+                        <td className="py-3 px-4 font-mono text-xs text-[#1E3A8A] tabular-nums whitespace-nowrap">
+                          {req.ticketNumber}
+                        </td>
+                        <td className="py-3 px-4">
+                          <p className="font-medium text-stone-900">{req.requesterName}</p>
+                          <p className="text-xs text-stone-500 tabular-nums">
+                            {req.requesterRole} · {req.phone}
+                          </p>
+                        </td>
+                        <td className="py-3 px-4">
+                          <p className="text-xs font-medium text-stone-900">{req.serviceType}</p>
+                          <p className="text-xs text-stone-500 line-clamp-1">{req.purpose}</p>
+                        </td>
+                        <td className="py-3 px-4 text-xs text-stone-700">{req.deliveryMethod}</td>
+                        <td className="py-3 px-4 text-xs font-medium text-stone-800 whitespace-nowrap">
+                          {formatPtspStatusLabel(req.status)}
+                        </td>
+                        <td className="py-3 px-4 text-right whitespace-nowrap">
+                          <button
+                            type="button"
+                            onClick={() => openProcess(req)}
+                            className="px-3 py-1.5 text-xs font-semibold bg-[#1E3A8A] text-white rounded-md hover:bg-[#172D6E] cursor-pointer"
+                          >
+                            Proses Tiket
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+        </>
+      )}
+
+      {subView === 'kontak' && (
+        <form
+          onSubmit={handleSaveContact}
+          className="bg-white border border-stone-200 rounded-xl p-6 max-w-2xl space-y-4"
+        >
+          <div>
+            <h3 className="font-serif text-xl font-semibold text-stone-900">
+              Pengaturan Kontak Kantor PTSP &amp; WhatsApp Resmi
+            </h3>
+            <p className="text-xs text-stone-500 mt-1">
+              Data yang disimpan di sini tampil langsung pada menu PTSP publik dan menghubungkan
+              tombol WhatsApp Kantor PTSP Online.
+            </p>
+          </div>
+
+          {contactError && (
+            <div className="p-3 rounded-lg border border-[#B91C1C]/30 bg-[#B91C1C]/5 text-xs text-[#B91C1C]">
+              {contactError}
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="sm:col-span-2">
+              <label className="block text-xs font-medium text-stone-700 mb-1">
+                Alamat Kantor PTSP
+              </label>
+              <input
+                type="text"
+                required
+                maxLength={200}
+                value={officeLocation}
+                onChange={(e) => setOfficeLocation(e.target.value)}
+                className="w-full px-3 py-2 text-sm border border-stone-200 rounded-lg focus:outline-none focus:border-[#1E3A8A]"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-stone-700 mb-1">
+                Jam Pelayanan
+              </label>
+              <input
+                type="text"
+                required
+                maxLength={120}
+                value={serviceHours}
+                onChange={(e) => setServiceHours(e.target.value)}
+                className="w-full px-3 py-2 text-sm border border-stone-200 rounded-lg focus:outline-none focus:border-[#1E3A8A]"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-stone-700 mb-1">
+                Email Resmi Madrasah
+              </label>
+              <input
+                type="email"
+                required
+                maxLength={120}
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="w-full px-3 py-2 text-sm border border-stone-200 rounded-lg focus:outline-none focus:border-[#1E3A8A]"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-stone-700 mb-1">
+                Nomor Telepon Kantor (Opsional)
+              </label>
+              <input
+                type="text"
+                maxLength={24}
+                value={officePhone}
+                onChange={(e) => setOfficePhone(e.target.value)}
+                placeholder="Contoh: 0812-3456-7890"
+                className="w-full px-3 py-2 text-sm font-mono tabular-nums border border-stone-200 rounded-lg focus:outline-none focus:border-[#1E3A8A]"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-stone-700 mb-1">
+                Nomor WhatsApp PTSP Online
+              </label>
+              <input
+                type="text"
+                maxLength={20}
+                value={whatsappNumber}
+                onChange={(e) => setWhatsappNumber(e.target.value)}
+                placeholder="Contoh: 6281234567890 atau 0812..."
+                className="w-full px-3 py-2 text-sm font-mono tabular-nums border border-stone-200 rounded-lg focus:outline-none focus:border-[#1E3A8A]"
+              />
+            </div>
+          </div>
+
+          <div className="pt-2 flex justify-end">
+            <button
+              type="submit"
+              disabled={saving}
+              className="px-5 py-2.5 text-xs font-semibold bg-[#1E3A8A] text-white rounded-lg hover:bg-[#172D6E] cursor-pointer disabled:opacity-60"
+            >
+              {saving ? 'Menyimpan...' : 'Simpan Kontak PTSP'}
+            </button>
+          </div>
+        </form>
+      )}
+
+      {subView === 'skm' && (
+        <div className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="bg-white border border-stone-200 rounded-xl p-5">
+              <p className="text-xs text-stone-500">Total Responden SKM</p>
+              <p className="font-mono text-2xl font-semibold text-stone-900 tabular-nums mt-1">
+                {surveys.length}
+              </p>
+            </div>
+            <div className="bg-white border border-stone-200 rounded-xl p-5">
+              <p className="text-xs text-stone-500">Rata-Rata Kepuasan Keseluruhan</p>
+              <p className="font-mono text-2xl font-semibold text-[#14532D] tabular-nums mt-1">
+                {avgSkmScore} / 5.00
+              </p>
+            </div>
+          </div>
+
+          <div className="bg-white border border-stone-200 rounded-xl overflow-hidden">
+            {surveys.length === 0 ? (
+              <p className="p-8 text-center text-xs text-stone-500">
+                Belum ada tanggapan Survei Kepuasan Masyarakat yang masuk.
+              </p>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="border-b border-stone-200 bg-[#FAF9F6] text-xs font-semibold text-stone-600">
+                      <th className="py-3 px-4">Responden</th>
+                      <th className="py-3 px-4">Layanan Dinilai</th>
+                      <th className="py-3 px-4 text-center">Skor (Cepat / Jelas / Sikap)</th>
+                      <th className="py-3 px-4 text-center">Umum</th>
+                      <th className="py-3 px-4">Saran &amp; Masukan</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-stone-100 text-sm">
+                    {surveys.map((s) => (
+                      <tr key={s.id} className="hover:bg-stone-50/70">
+                        <td className="py-3 px-4">
+                          <p className="font-medium text-stone-900">{s.respondentName}</p>
+                          <p className="text-xs text-stone-500">{s.respondentRole}</p>
+                        </td>
+                        <td className="py-3 px-4 text-xs text-stone-700">{s.serviceType}</td>
+                        <td className="py-3 px-4 text-center font-mono text-xs tabular-nums text-stone-700">
+                          {s.speedRating} / {s.clarityRating} / {s.attitudeRating}
+                        </td>
+                        <td className="py-3 px-4 text-center">
+                          <span className="inline-flex items-center gap-1 font-mono text-xs font-semibold text-stone-900 tabular-nums">
+                            <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-500" />
+                            {s.overallRating}
+                          </span>
+                        </td>
+                        <td className="py-3 px-4 text-xs text-stone-600">
+                          {s.comment || '—'}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </div>
         </div>
       )}
@@ -1029,7 +1308,9 @@ export function PtspAdminPanel({ requests, onRefresh }: PtspAdminPanelProps) {
 
             <div className="text-xs text-stone-600 space-y-1.5 bg-[#FAF9F6] p-3.5 rounded-lg border border-stone-200">
               <p>
-                Pemohon: <span className="font-medium text-stone-900">{selectedReq.requesterName}</span> ({selectedReq.requesterRole}) ·{' '}
+                Pemohon:{' '}
+                <span className="font-medium text-stone-900">{selectedReq.requesterName}</span> (
+                {selectedReq.requesterRole}) ·{' '}
                 <span className="font-mono tabular-nums">{selectedReq.phone}</span>
               </p>
               {selectedReq.studentName && (

@@ -128,4 +128,21 @@ export const DIRTY_DOZEN_CASES: DirtyDozenCase[] = [
     expectedResult: 'PERMISSION_DENIED',
     enforcedByRule: "incoming().status == 'diajukan' && !('staffNotes' in incoming())",
   },
+  {
+    id: 14,
+    name: 'Unauthorized Site Settings Tampering',
+    collection: '/site_settings/ptsp',
+    operation: 'update',
+    payload: { whatsappNumber: '628000000000' },
+    expectedResult: 'PERMISSION_DENIED',
+    enforcedByRule: 'isAdmin()',
+  },
+  {
+    id: 15,
+    name: 'Blanket SKM Survey Scraping',
+    collection: '/ptsp_surveys',
+    operation: 'list',
+    expectedResult: 'PERMISSION_DENIED',
+    enforcedByRule: 'isAdmin() || (isVerifiedUser() && resource.data.respondentUid == request.auth.uid)',
+  },
 ];

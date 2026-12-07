@@ -723,6 +723,112 @@
         "createdAt",
         "updatedAt"
       ]
+    },
+    "PtspContactSetting": {
+      "title": "PtspContactSetting",
+      "description": "Public institutional contact details and official PTSP desk settings",
+      "type": "object",
+      "properties": {
+        "officeLocation": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 200
+        },
+        "serviceHours": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 120
+        },
+        "officePhone": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 24,
+          "pattern": "^[0-9+\\-\\s()]{0,24}$"
+        },
+        "whatsappNumber": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 20,
+          "pattern": "^[0-9+\\-\\s]{0,20}$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 5,
+          "maxLength": 120
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["officeLocation", "serviceHours", "email", "updatedAt"]
+    },
+    "PtspSurvey": {
+      "title": "PtspSurvey",
+      "description": "Public satisfaction survey (Survei Kepuasan Masyarakat) response for PTSP",
+      "type": "object",
+      "properties": {
+        "respondentUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "respondentName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "respondentRole": {
+          "type": "string",
+          "enum": ["Siswa", "Orang Tua / Wali", "Alumni", "Guru / Pegawai", "Masyarakat Umum"]
+        },
+        "serviceType": {
+          "type": "string",
+          "enum": [
+            "Surat Keterangan Aktif Siswa",
+            "Legalisir Ijazah / Rapor",
+            "Mutasi / Pindah Sekolah",
+            "Surat Keterangan Berkelakuan Baik",
+            "Pengambilan Ijazah / SKL",
+            "Layanan Informasi & Pengaduan",
+            "Layanan Umum PTSP"
+          ]
+        },
+        "speedRating": {
+          "type": "number"
+        },
+        "clarityRating": {
+          "type": "number"
+        },
+        "attitudeRating": {
+          "type": "number"
+        },
+        "overallRating": {
+          "type": "number"
+        },
+        "comment": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 600
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "respondentUid",
+        "respondentName",
+        "respondentRole",
+        "serviceType",
+        "speedRating",
+        "clarityRating",
+        "attitudeRating",
+        "overallRating",
+        "createdAt"
+      ]
     }
   },
   "firestore": {
@@ -765,6 +871,14 @@
     "/ptsp_requests/{requestId}": {
       "schema": { "$ref": "#/entities/PtspRequest" },
       "description": "Integrated One-Stop Service (PTSP) requests and ticket tracking"
+    },
+    "/site_settings/{settingId}": {
+      "schema": { "$ref": "#/entities/PtspContactSetting" },
+      "description": "Public institutional settings including official PTSP office contact channels"
+    },
+    "/ptsp_surveys/{surveyId}": {
+      "schema": { "$ref": "#/entities/PtspSurvey" },
+      "description": "PTSP public satisfaction survey (SKM) responses"
     }
   }
 }

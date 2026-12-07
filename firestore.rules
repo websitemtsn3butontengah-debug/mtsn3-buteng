@@ -302,6 +302,51 @@ service cloud.firestore {
         data.updatedAt is timestamp;
     }
 
+    function isValidPtspSetting(data) {
+      return data.keys().hasAll([
+          'officeLocation', 'serviceHours', 'email', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'officeLocation', 'serviceHours', 'officePhone', 'whatsappNumber', 'email', 'updatedAt'
+        ]) &&
+        data.officeLocation is string && data.officeLocation.size() >= 5 && data.officeLocation.size() <= 200 &&
+        data.serviceHours is string && data.serviceHours.size() >= 5 && data.serviceHours.size() <= 120 &&
+        (!('officePhone' in data) || (data.officePhone is string && data.officePhone.size() <= 24 && data.officePhone.matches('^[0-9+\\-\\s()]{0,24}$'))) &&
+        (!('whatsappNumber' in data) || (data.whatsappNumber is string && data.whatsappNumber.size() <= 20 && data.whatsappNumber.matches('^[0-9+\\-\\s]{0,20}$'))) &&
+        data.email is string && data.email.size() >= 5 && data.email.size() <= 120 &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPtspSurvey(data) {
+      return data.keys().hasAll([
+          'respondentUid', 'respondentName', 'respondentRole', 'serviceType',
+          'speedRating', 'clarityRating', 'attitudeRating', 'overallRating', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'respondentUid', 'respondentName', 'respondentRole', 'serviceType',
+          'speedRating', 'clarityRating', 'attitudeRating', 'overallRating', 'comment', 'createdAt'
+        ]) &&
+        data.respondentUid is string && data.respondentUid.size() >= 1 && data.respondentUid.size() <= 128 &&
+        data.respondentUid.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.respondentName is string && data.respondentName.size() >= 2 && data.respondentName.size() <= 120 &&
+        data.respondentRole in ['Siswa', 'Orang Tua / Wali', 'Alumni', 'Guru / Pegawai', 'Masyarakat Umum'] &&
+        data.serviceType in [
+          'Surat Keterangan Aktif Siswa',
+          'Legalisir Ijazah / Rapor',
+          'Mutasi / Pindah Sekolah',
+          'Surat Keterangan Berkelakuan Baik',
+          'Pengambilan Ijazah / SKL',
+          'Layanan Informasi & Pengaduan',
+          'Layanan Umum PTSP'
+        ] &&
+        data.speedRating is number && data.speedRating >= 1 && data.speedRating <= 5 &&
+        data.clarityRating is number && data.clarityRating >= 1 && data.clarityRating <= 5 &&
+        data.attitudeRating is number && data.attitudeRating >= 1 && data.attitudeRating <= 5 &&
+        data.overallRating is number && data.overallRating >= 1 && data.overallRating <= 5 &&
+        (!('comment' in data) || (data.comment is string && data.comment.size() <= 600)) &&
+        data.createdAt is timestamp;
+    }
+
     // -------------------------------------------------------------------------
     // Collection Match Blocks
     // -------------------------------------------------------------------------
@@ -554,6 +599,37 @@ service cloud.firestore {
           )
         );
       allow delete: if isValidId(requestId) && isAdmin();
+    }
+
+    match /site_settings/{settingId} {
+      allow get: if isValidId(settingId);
+      allow list: if true;
+      allow create: if isValidId(settingId) && isAdmin() &&
+        isValidPtspSetting(incoming()) &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(settingId) && isAdmin() &&
+        isValidPtspSetting(incoming()) &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'officeLocation', 'serviceHours', 'officePhone', 'whatsappNumber', 'email', 'updatedAt'
+        ]);
+      allow delete: if isValidId(settingId) && isAdmin();
+    }
+
+    match /ptsp_surveys/{surveyId} {
+      allow get: if isValidId(surveyId) && (
+        isAdmin() ||
+        (isVerifiedUser() && existing().respondentUid == request.auth.uid)
+      );
+      allow list: if isAdmin() || (
+        isVerifiedUser() && resource.data.respondentUid == request.auth.uid
+      );
+      allow create: if isValidId(surveyId) && isVerifiedUser() &&
+        isValidPtspSurvey(incoming()) &&
+        incoming().respondentUid == request.auth.uid &&
+        incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(surveyId) && isAdmin();
     }
   }
 }
