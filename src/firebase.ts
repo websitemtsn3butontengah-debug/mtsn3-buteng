@@ -7,7 +7,10 @@ const app = initializeApp(firebaseConfig);
 
 export const db = initializeFirestore(
   app,
-  { experimentalForceLongPolling: true },
+  {
+    experimentalAutoDetectLongPolling: true,
+    experimentalLongPollingOptions: { timeoutSeconds: 15 },
+  },
   firebaseConfig.firestoreDatabaseId
 );
 export const auth = getAuth(app);
@@ -67,6 +70,9 @@ export function handleFirestoreError(
 }
 
 async function testConnection() {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    return;
+  }
   try {
     await getDocFromServer(doc(db, 'test', 'connection'));
   } catch (error) {
@@ -76,4 +82,14 @@ async function testConnection() {
   }
 }
 
-void testConnection();
+if (typeof document !== 'undefined' && document.visibilityState === 'hidden') {
+  const onVisible = () => {
+    if (document.visibilityState === 'visible') {
+      document.removeEventListener('visibilitychange', onVisible);
+      void testConnection();
+    }
+  };
+  document.addEventListener('visibilitychange', onVisible);
+} else {
+  void testConnection();
+}

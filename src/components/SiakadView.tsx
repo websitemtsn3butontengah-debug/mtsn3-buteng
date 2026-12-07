@@ -16,6 +16,7 @@ import {
   Award,
   BookOpen,
   CalendarCheck,
+  ClipboardList,
   Database,
   FileCheck2,
   GraduationCap,
@@ -37,11 +38,12 @@ import {
   formatRoleLabel,
   GradeRecord,
   PpdbApplication,
+  PtspRequest,
   SemesterOption,
   StudentRecord,
   UserProfile,
 } from '../types/academic';
-import { DirectoryAdminPanel, PpdbAdminPanel } from './SiakadAdminPanels';
+import { DirectoryAdminPanel, PpdbAdminPanel, PtspAdminPanel } from './SiakadAdminPanels';
 
 type SiakadTab =
   | 'overview'
@@ -49,6 +51,7 @@ type SiakadTab =
   | 'nilai'
   | 'presensi'
   | 'ppdb_admin'
+  | 'ptsp_admin'
   | 'direktori_admin';
 
 interface SiakadViewProps {
@@ -81,6 +84,7 @@ export function SiakadView({ courses, announcements, onRefreshPublic }: SiakadVi
   const [grades, setGrades] = useState<GradeRecord[]>([]);
   const [attendance, setAttendance] = useState<AttendanceRecord[]>([]);
   const [ppdbApps, setPpdbApps] = useState<PpdbApplication[]>([]);
+  const [ptspRequests, setPtspRequests] = useState<PtspRequest[]>([]);
 
   // Grade Entry Form (Staff)
   const [gradeStudentUid, setGradeStudentUid] = useState('');
@@ -144,9 +148,12 @@ export function SiakadView({ courses, announcements, onRefreshPublic }: SiakadVi
 
       // Load Admin-only collections
       if (isAdmin) {
-        const [ppdbSnap, usersSnap] = await Promise.all([
+        const [ppdbSnap, ptspSnap, usersSnap] = await Promise.all([
           getDocs(
             query(collection(db, 'ppdb_applications'), orderBy('createdAt', 'desc'), limit(50))
+          ),
+          getDocs(
+            query(collection(db, 'ptsp_requests'), orderBy('createdAt', 'desc'), limit(50))
           ),
           getDocs(query(collection(db, 'users'), limit(50))),
         ]);
@@ -154,6 +161,12 @@ export function SiakadView({ courses, announcements, onRefreshPublic }: SiakadVi
           ppdbSnap.docs.map((d) => ({
             id: d.id,
             ...(d.data() as Omit<PpdbApplication, 'id'>),
+          }))
+        );
+        setPtspRequests(
+          ptspSnap.docs.map((d) => ({
+            id: d.id,
+            ...(d.data() as Omit<PtspRequest, 'id'>),
           }))
         );
         setAllUsers(usersSnap.docs.map((d) => d.data() as UserProfile));
@@ -511,6 +524,7 @@ export function SiakadView({ courses, announcements, onRefreshPublic }: SiakadVi
   if (isAdmin) {
     sidebarItems.push(
       { id: 'ppdb_admin', label: 'Verifikasi PPDB', icon: <FileCheck2 className="w-4 h-4" /> },
+      { id: 'ptsp_admin', label: 'Layanan PTSP', icon: <ClipboardList className="w-4 h-4" /> },
       { id: 'direktori_admin', label: 'Tata Usaha & Peran', icon: <Users className="w-4 h-4" /> }
     );
   }
@@ -1061,6 +1075,10 @@ export function SiakadView({ courses, announcements, onRefreshPublic }: SiakadVi
 
               {activeTab === 'ppdb_admin' && isAdmin && (
                 <PpdbAdminPanel applications={ppdbApps} onRefresh={loadSiakadData} />
+              )}
+
+              {activeTab === 'ptsp_admin' && isAdmin && (
+                <PtspAdminPanel requests={ptspRequests} onRefresh={loadSiakadData} />
               )}
 
               {activeTab === 'direktori_admin' && isAdmin && (

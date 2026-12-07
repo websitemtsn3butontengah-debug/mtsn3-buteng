@@ -628,6 +628,101 @@
         "createdAt",
         "updatedAt"
       ]
+    },
+    "PtspRequest": {
+      "title": "PtspRequest",
+      "description": "Integrated One-Stop Service (PTSP) administrative and public service ticket",
+      "type": "object",
+      "properties": {
+        "requesterUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ticketNumber": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 32,
+          "pattern": "^PTSP-[0-9]{4}-[A-Z0-9]+$"
+        },
+        "requesterName": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 120
+        },
+        "requesterRole": {
+          "type": "string",
+          "enum": ["Siswa", "Orang Tua / Wali", "Alumni", "Guru / Pegawai", "Masyarakat Umum"]
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 20,
+          "pattern": "^[0-9+\\-\\s]{8,20}$"
+        },
+        "studentName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "nisnOrNip": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 20,
+          "pattern": "^[0-9]{0,20}$"
+        },
+        "serviceType": {
+          "type": "string",
+          "enum": [
+            "Surat Keterangan Aktif Siswa",
+            "Legalisir Ijazah / Rapor",
+            "Mutasi / Pindah Sekolah",
+            "Surat Keterangan Berkelakuan Baik",
+            "Pengambilan Ijazah / SKL",
+            "Layanan Informasi & Pengaduan"
+          ]
+        },
+        "purpose": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 600
+        },
+        "deliveryMethod": {
+          "type": "string",
+          "enum": ["Ambil di Loket PTSP Madrasah", "Kirim Digital via WhatsApp Resmi"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["diajukan", "diproses", "siap_diambil", "selesai", "ditolak"]
+        },
+        "staffNotes": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "requesterUid",
+        "ticketNumber",
+        "requesterName",
+        "requesterRole",
+        "phone",
+        "serviceType",
+        "purpose",
+        "deliveryMethod",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -666,6 +761,10 @@
     "/attendance/{attendanceId}": {
       "schema": { "$ref": "#/entities/AttendanceRecord" },
       "description": "Student attendance records"
+    },
+    "/ptsp_requests/{requestId}": {
+      "schema": { "$ref": "#/entities/PtspRequest" },
+      "description": "Integrated One-Stop Service (PTSP) requests and ticket tracking"
     }
   }
 }

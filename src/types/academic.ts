@@ -34,6 +34,27 @@ export type AttendanceStatus = 'Hadir' | 'Izin' | 'Sakit' | 'Alpha';
 
 export type PredicateGrade = 'A' | 'B' | 'C' | 'D';
 
+export type PtspRequesterRole =
+  | 'Siswa'
+  | 'Orang Tua / Wali'
+  | 'Alumni'
+  | 'Guru / Pegawai'
+  | 'Masyarakat Umum';
+
+export type PtspServiceType =
+  | 'Surat Keterangan Aktif Siswa'
+  | 'Legalisir Ijazah / Rapor'
+  | 'Mutasi / Pindah Sekolah'
+  | 'Surat Keterangan Berkelakuan Baik'
+  | 'Pengambilan Ijazah / SKL'
+  | 'Layanan Informasi & Pengaduan';
+
+export type PtspDeliveryMethod =
+  | 'Ambil di Loket PTSP Madrasah'
+  | 'Kirim Digital via WhatsApp Resmi';
+
+export type PtspStatus = 'diajukan' | 'diproses' | 'siap_diambil' | 'selesai' | 'ditolak';
+
 export interface UserProfile {
   uid: string;
   displayName: string;
@@ -157,6 +178,24 @@ export interface AttendanceRecord {
   updatedAt?: Timestamp;
 }
 
+export interface PtspRequest {
+  id: string;
+  requesterUid: string;
+  ticketNumber: string;
+  requesterName: string;
+  requesterRole: PtspRequesterRole;
+  phone: string;
+  studentName?: string;
+  nisnOrNip?: string;
+  serviceType: PtspServiceType;
+  purpose: string;
+  deliveryMethod: PtspDeliveryMethod;
+  status: PtspStatus;
+  staffNotes?: string;
+  createdAt?: Timestamp;
+  updatedAt?: Timestamp;
+}
+
 export const BOOTSTRAPPED_ADMIN_EMAIL = 'mtsn3butontengahmawasangka@gmail.com';
 
 // Verbatim constraints synchronized with firebase-blueprint.json
@@ -170,6 +209,8 @@ export const BLUEPRINT_LIMITS = {
   nisPattern: /^[0-9A-Z-]+$/,
   academicYearPattern: /^[0-9]{4}\/[0-9]{4}$/,
   registrationNumberPattern: /^PPDB-[0-9]{4}-[A-Z0-9]+$/,
+  ptspTicketPattern: /^PTSP-[0-9]{4}-[A-Z0-9]+$/,
+  nisnOrNipPattern: /^[0-9]{0,20}$/,
   fullName: { min: 3, max: 120 },
   displayName: { min: 2, max: 100 },
   address: { min: 10, max: 300 },
@@ -184,6 +225,8 @@ export const BLUEPRINT_LIMITS = {
   timeSlot: { min: 5, max: 30 },
   remarks: { max: 300 },
   attendanceNote: { max: 240 },
+  ptspPurpose: { min: 10, max: 600 },
+  staffNotes: { max: 500 },
 } as const;
 
 export function computePredicate(finalScore: number): PredicateGrade {
@@ -267,6 +310,48 @@ export function validatePpdbForm(input: {
   }
   if (Number.isNaN(input.averageReportScore) || input.averageReportScore < 0 || input.averageReportScore > 100) {
     return 'Rata-rata nilai rapor harus berada pada rentang 0 sampai 100.';
+  }
+  return null;
+}
+
+export function formatPtspStatusLabel(status: PtspStatus): string {
+  switch (status) {
+    case 'diajukan':
+      return 'Menunggu Verifikasi Petugas';
+    case 'diproses':
+      return 'Sedang Diproses';
+    case 'siap_diambil':
+      return 'Siap Diambil / Dikirim';
+    case 'selesai':
+      return 'Selesai';
+    case 'ditolak':
+      return 'Perlu Perbaikan / Ditolak';
+  }
+}
+
+export function validatePtspForm(input: {
+  requesterName: string;
+  phone: string;
+  studentName: string;
+  nisnOrNip: string;
+  purpose: string;
+}): string | null {
+  const name = input.requesterName.trim();
+  if (name.length < BLUEPRINT_LIMITS.fullName.min || name.length > BLUEPRINT_LIMITS.fullName.max) {
+    return 'Nama lengkap pemohon wajib diisi antara 3 hingga 120 karakter.';
+  }
+  if (!BLUEPRINT_LIMITS.phonePattern.test(input.phone.trim())) {
+    return 'Nomor telepon / WhatsApp wajib terdiri dari 8–20 karakter angka (+, -, spasi diperbolehkan).';
+  }
+  if (input.studentName.trim().length > BLUEPRINT_LIMITS.fullName.max) {
+    return 'Nama siswa terkait maksimal 120 karakter.';
+  }
+  if (input.nisnOrNip.trim().length > 0 && !BLUEPRINT_LIMITS.nisnOrNipPattern.test(input.nisnOrNip.trim())) {
+    return 'NISN / NIP hanya boleh berisi angka maksimal 20 digit.';
+  }
+  const purpose = input.purpose.trim();
+  if (purpose.length < BLUEPRINT_LIMITS.ptspPurpose.min || purpose.length > BLUEPRINT_LIMITS.ptspPurpose.max) {
+    return 'Uraian keperluan layanan wajib diisi antara 10 hingga 600 karakter.';
   }
   return null;
 }

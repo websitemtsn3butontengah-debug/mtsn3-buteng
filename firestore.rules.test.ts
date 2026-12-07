@@ -119,4 +119,13 @@ export const DIRTY_DOZEN_CASES: DirtyDozenCase[] = [
     expectedResult: 'PERMISSION_DENIED',
     enforcedByRule: 'isAdmin() || isTeacher()',
   },
+  {
+    id: 13,
+    name: 'PTSP Status Shortcutting',
+    collection: '/ptsp_requests/ptsp1',
+    operation: 'create',
+    payload: { status: 'siap_diambil', staffNotes: 'Bypassed' },
+    expectedResult: 'PERMISSION_DENIED',
+    enforcedByRule: "incoming().status == 'diajukan' && !('staffNotes' in incoming())",
+  },
 ];

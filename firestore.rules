@@ -265,6 +265,43 @@ service cloud.firestore {
         data.updatedAt is timestamp;
     }
 
+    function isValidPtspRequest(data) {
+      return data.keys().hasAll([
+          'requesterUid', 'ticketNumber', 'requesterName', 'requesterRole',
+          'phone', 'serviceType', 'purpose', 'deliveryMethod', 'status',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'requesterUid', 'ticketNumber', 'requesterName', 'requesterRole',
+          'phone', 'studentName', 'nisnOrNip', 'serviceType', 'purpose',
+          'deliveryMethod', 'status', 'staffNotes', 'createdAt', 'updatedAt'
+        ]) &&
+        data.requesterUid is string && data.requesterUid.size() >= 1 && data.requesterUid.size() <= 128 &&
+        data.requesterUid.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.ticketNumber is string && data.ticketNumber.size() >= 6 && data.ticketNumber.size() <= 32 &&
+        data.ticketNumber.matches('^PTSP-[0-9]{4}-[A-Z0-9]+$') &&
+        data.requesterName is string && data.requesterName.size() >= 3 && data.requesterName.size() <= 120 &&
+        data.requesterRole in ['Siswa', 'Orang Tua / Wali', 'Alumni', 'Guru / Pegawai', 'Masyarakat Umum'] &&
+        data.phone is string && data.phone.size() >= 8 && data.phone.size() <= 20 &&
+        data.phone.matches('^[0-9+\\-\\s]{8,20}$') &&
+        (!('studentName' in data) || (data.studentName is string && data.studentName.size() <= 120)) &&
+        (!('nisnOrNip' in data) || (data.nisnOrNip is string && data.nisnOrNip.size() <= 20 && data.nisnOrNip.matches('^[0-9]{0,20}$'))) &&
+        data.serviceType in [
+          'Surat Keterangan Aktif Siswa',
+          'Legalisir Ijazah / Rapor',
+          'Mutasi / Pindah Sekolah',
+          'Surat Keterangan Berkelakuan Baik',
+          'Pengambilan Ijazah / SKL',
+          'Layanan Informasi & Pengaduan'
+        ] &&
+        data.purpose is string && data.purpose.size() >= 10 && data.purpose.size() <= 600 &&
+        data.deliveryMethod in ['Ambil di Loket PTSP Madrasah', 'Kirim Digital via WhatsApp Resmi'] &&
+        data.status in ['diajukan', 'diproses', 'siap_diambil', 'selesai', 'ditolak'] &&
+        (!('staffNotes' in data) || (data.staffNotes is string && data.staffNotes.size() <= 500)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
     // -------------------------------------------------------------------------
     // Collection Match Blocks
     // -------------------------------------------------------------------------
@@ -479,6 +516,44 @@ service cloud.firestore {
           ]))
         );
       allow delete: if isValidId(attendanceId) && isAdmin();
+    }
+
+    match /ptsp_requests/{requestId} {
+      allow get: if isValidId(requestId) && (
+        isAdmin() ||
+        (isVerifiedUser() && existing().requesterUid == request.auth.uid)
+      );
+      allow list: if isAdmin() || (
+        isVerifiedUser() && resource.data.requesterUid == request.auth.uid
+      );
+      allow create: if isValidId(requestId) && isVerifiedUser() &&
+        isValidPtspRequest(incoming()) &&
+        incoming().requesterUid == request.auth.uid &&
+        incoming().status == 'diajukan' &&
+        !('staffNotes' in incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(requestId) && isVerifiedUser() &&
+        isValidPtspRequest(incoming()) &&
+        incoming().requesterUid == existing().requesterUid &&
+        incoming().ticketNumber == existing().ticketNumber &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
+            'status', 'staffNotes', 'updatedAt'
+          ])) ||
+          (
+            existing().requesterUid == request.auth.uid &&
+            existing().status == 'diajukan' &&
+            incoming().status == existing().status &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'requesterName', 'requesterRole', 'phone', 'studentName',
+              'nisnOrNip', 'serviceType', 'purpose', 'deliveryMethod', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isValidId(requestId) && isAdmin();
     }
   }
 }

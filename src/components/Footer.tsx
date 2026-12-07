@@ -53,6 +53,24 @@ export function Footer({ onNavigate }: FooterProps) {
               <li>
                 <button
                   type="button"
+                  onClick={() => onNavigate('ptsp')}
+                  className="hover:text-[#1E3A8A] cursor-pointer"
+                >
+                  Layanan PTSP
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('zi')}
+                  className="hover:text-[#1E3A8A] cursor-pointer"
+                >
+                  Zona Integritas (ZI)
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
                   onClick={() => onNavigate('ppdb')}
                   className="hover:text-[#1E3A8A] cursor-pointer"
                 >

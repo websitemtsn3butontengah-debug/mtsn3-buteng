@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Menu, X } from 'lucide-react';
 
-export type AppSection = 'beranda' | 'akademik' | 'pengumuman' | 'ppdb' | 'siakad';
+export type AppSection = 'beranda' | 'akademik' | 'pengumuman' | 'ptsp' | 'zi' | 'ppdb' | 'siakad';
 
 interface NavbarProps {
   activeSection: AppSection;
@@ -12,6 +12,8 @@ const NAV_ITEMS: { id: AppSection; label: string }[] = [
   { id: 'beranda', label: 'Beranda' },
   { id: 'akademik', label: 'Kurikulum' },
   { id: 'pengumuman', label: 'Pengumuman' },
+  { id: 'ptsp', label: 'PTSP' },
+  { id: 'zi', label: 'Zona Integritas' },
   { id: 'ppdb', label: 'PPDB Daring' },
   { id: 'siakad', label: 'SIAKAD' },
 ];
@@ -37,10 +39,10 @@ export function Navbar({ activeSection, onNavigate }: NavbarProps) {
           MTsN 3 Buton Tengah
         </button>
 
-        {/* Zone 2: 5 concise single-line navigation links */}
+        {/* Zone 2: Concise single-line navigation links */}
         <nav
           aria-label="Navigasi Utama"
-          className="hidden md:flex items-center gap-6 text-sm font-medium text-stone-600"
+          className="hidden lg:flex items-center gap-6 text-sm font-medium text-stone-600"
         >
           {NAV_ITEMS.map((item) => {
             const isActive = activeSection === item.id;
@@ -76,7 +78,7 @@ export function Navbar({ activeSection, onNavigate }: NavbarProps) {
             aria-label={mobileOpen ? 'Tutup menu navigasi' : 'Buka menu navigasi'}
             aria-expanded={mobileOpen}
             onClick={() => setMobileOpen((prev) => !prev)}
-            className="md:hidden inline-flex items-center justify-center w-11 h-11 rounded-lg border border-stone-200 bg-white text-stone-700 hover:bg-stone-50 cursor-pointer"
+            className="lg:hidden inline-flex items-center justify-center w-11 h-11 rounded-lg border border-stone-200 bg-white text-stone-700 hover:bg-stone-50 cursor-pointer"
           >
             {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
@@ -84,7 +86,7 @@ export function Navbar({ activeSection, onNavigate }: NavbarProps) {
       </div>
 
       {mobileOpen && (
-        <div className="md:hidden bg-white border-b border-stone-200 px-4 py-4 space-y-1">
+        <div className="lg:hidden bg-white border-b border-stone-200 px-4 py-4 space-y-1">
           {NAV_ITEMS.map((item) => {
             const isActive = activeSection === item.id;
             return (

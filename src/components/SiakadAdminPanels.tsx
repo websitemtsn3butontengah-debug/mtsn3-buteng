@@ -20,11 +20,14 @@ import {
   Course,
   DayOfWeek,
   formatPpdbStatusLabel,
+  formatPtspStatusLabel,
   formatRoleLabel,
   GradeLevel,
   MajorType,
   PpdbApplication,
   PpdbStatus,
+  PtspRequest,
+  PtspStatus,
   SemesterOption,
   StudentRecord,
   UserProfile,
@@ -857,6 +860,236 @@ export function DirectoryAdminPanel({
               </table>
             </div>
           </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+interface PtspAdminPanelProps {
+  requests: PtspRequest[];
+  onRefresh: () => Promise<void>;
+}
+
+export function PtspAdminPanel({ requests, onRefresh }: PtspAdminPanelProps) {
+  const [statusFilter, setStatusFilter] = useState<'Semua' | PtspStatus>('Semua');
+  const [selectedReq, setSelectedReq] = useState<PtspRequest | null>(null);
+  const [nextStatus, setNextStatus] = useState<PtspStatus>('diproses');
+  const [notes, setNotes] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [feedback, setFeedback] = useState<string | null>(null);
+
+  const filtered = requests.filter(
+    (req) => statusFilter === 'Semua' || req.status === statusFilter
+  );
+
+  const openProcess = (req: PtspRequest) => {
+    setSelectedReq(req);
+    setNextStatus(req.status);
+    setNotes(req.staffNotes || '');
+    setFeedback(null);
+  };
+
+  const handleSaveUpdate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedReq) return;
+    setSaving(true);
+    setFeedback(null);
+    const path = `ptsp_requests/${selectedReq.id}`;
+    try {
+      await updateDoc(doc(db, 'ptsp_requests', selectedReq.id), {
+        status: nextStatus,
+        staffNotes: notes.trim().slice(0, BLUEPRINT_LIMITS.staffNotes.max),
+        updatedAt: serverTimestamp(),
+      });
+      setFeedback(
+        `Tiket ${selectedReq.ticketNumber} diperbarui ke "${formatPtspStatusLabel(nextStatus)}".`
+      );
+      await onRefresh();
+      setSelectedReq(null);
+    } catch (error) {
+      handleFirestoreError(error, OperationType.UPDATE, path);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h2 className="font-serif text-2xl font-semibold text-stone-900">
+            Loket Admin PTSP (Pelayanan Terpadu Satu Pintu)
+          </h2>
+          <p className="text-xs text-stone-500 mt-1">
+            Tindak lanjuti permohonan surat, legalisir, mutasi, serta pertanyaan layanan publik.
+          </p>
+        </div>
+
+        <div className="flex items-center gap-1 p-1 bg-stone-100 rounded-lg overflow-x-auto">
+          {(['Semua', 'diajukan', 'diproses', 'siap_diambil', 'selesai', 'ditolak'] as const).map(
+            (st) => (
+              <button
+                key={st}
+                type="button"
+                onClick={() => setStatusFilter(st)}
+                className={`px-3 py-1.5 text-xs font-medium rounded-md whitespace-nowrap shrink-0 cursor-pointer ${
+                  statusFilter === st ? 'bg-white text-stone-900 shadow-xs' : 'text-stone-600'
+                }`}
+              >
+                {st === 'Semua' ? 'Semua' : formatPtspStatusLabel(st)}
+              </button>
+            )
+          )}
+        </div>
+      </div>
+
+      {feedback && (
+        <div className="p-4 rounded-lg border border-[#14532D]/30 bg-[#14532D]/5 text-xs text-[#14532D] flex items-center gap-2">
+          <CheckCircle2 className="w-4 h-4 shrink-0" />
+          <span>{feedback}</span>
+        </div>
+      )}
+
+      {filtered.length === 0 ? (
+        <div className="bg-white border border-stone-200 rounded-xl p-10 text-center">
+          <p className="text-sm font-medium text-stone-800">
+            Belum ada permohonan layanan PTSP pada filter ini
+          </p>
+        </div>
+      ) : (
+        <div className="bg-white border border-stone-200 rounded-xl overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="border-b border-stone-200 bg-[#FAF9F6] text-xs font-semibold text-stone-600">
+                  <th className="py-3 px-4">No. Tiket</th>
+                  <th className="py-3 px-4">Pemohon</th>
+                  <th className="py-3 px-4">Jenis Layanan</th>
+                  <th className="py-3 px-4">Pengambilan</th>
+                  <th className="py-3 px-4">Status</th>
+                  <th className="py-3 px-4 text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-stone-100 text-sm">
+                {filtered.map((req) => (
+                  <tr key={req.id} className="hover:bg-stone-50/70">
+                    <td className="py-3 px-4 font-mono text-xs text-[#1E3A8A] tabular-nums whitespace-nowrap">
+                      {req.ticketNumber}
+                    </td>
+                    <td className="py-3 px-4">
+                      <p className="font-medium text-stone-900">{req.requesterName}</p>
+                      <p className="text-xs text-stone-500 tabular-nums">
+                        {req.requesterRole} · {req.phone}
+                      </p>
+                    </td>
+                    <td className="py-3 px-4">
+                      <p className="text-xs font-medium text-stone-900">{req.serviceType}</p>
+                      <p className="text-xs text-stone-500 line-clamp-1">{req.purpose}</p>
+                    </td>
+                    <td className="py-3 px-4 text-xs text-stone-700">{req.deliveryMethod}</td>
+                    <td className="py-3 px-4 text-xs font-medium text-stone-800 whitespace-nowrap">
+                      {formatPtspStatusLabel(req.status)}
+                    </td>
+                    <td className="py-3 px-4 text-right whitespace-nowrap">
+                      <button
+                        type="button"
+                        onClick={() => openProcess(req)}
+                        className="px-3 py-1.5 text-xs font-semibold bg-[#1E3A8A] text-white rounded-md hover:bg-[#172D6E] cursor-pointer"
+                      >
+                        Proses Tiket
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {selectedReq && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 bg-stone-900/50 backdrop-blur-xs flex items-center justify-center p-4"
+        >
+          <form
+            onSubmit={handleSaveUpdate}
+            className="bg-white border border-stone-200 rounded-xl max-w-lg w-full p-6 space-y-4"
+          >
+            <div className="pb-3 border-b border-stone-200">
+              <p className="font-mono text-xs text-[#1E3A8A] tabular-nums">
+                {selectedReq.ticketNumber}
+              </p>
+              <h3 className="font-serif text-xl font-semibold text-stone-900">
+                {selectedReq.serviceType}
+              </h3>
+            </div>
+
+            <div className="text-xs text-stone-600 space-y-1.5 bg-[#FAF9F6] p-3.5 rounded-lg border border-stone-200">
+              <p>
+                Pemohon: <span className="font-medium text-stone-900">{selectedReq.requesterName}</span> ({selectedReq.requesterRole}) ·{' '}
+                <span className="font-mono tabular-nums">{selectedReq.phone}</span>
+              </p>
+              {selectedReq.studentName && (
+                <p>
+                  Siswa Terkait: {selectedReq.studentName}
+                  {selectedReq.nisnOrNip ? ` · NISN/NIP ${selectedReq.nisnOrNip}` : ''}
+                </p>
+              )}
+              <p>Metode: {selectedReq.deliveryMethod}</p>
+              <p className="pt-1 border-t border-stone-200 text-stone-800">{selectedReq.purpose}</p>
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-stone-700 mb-1">
+                Status Penanganan PTSP
+              </label>
+              <select
+                value={nextStatus}
+                onChange={(e) => setNextStatus(e.target.value as PtspStatus)}
+                className="w-full px-3 py-2 text-sm bg-white border border-stone-200 rounded-lg focus:outline-none focus:border-[#1E3A8A]"
+              >
+                <option value="diajukan">Menunggu Verifikasi Petugas</option>
+                <option value="diproses">Sedang Diproses</option>
+                <option value="siap_diambil">Siap Diambil / Dikirim</option>
+                <option value="selesai">Selesai</option>
+                <option value="ditolak">Perlu Perbaikan / Ditolak</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-stone-700 mb-1">
+                Catatan Petugas PTSP (Opsional)
+              </label>
+              <textarea
+                rows={3}
+                maxLength={500}
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                placeholder="Contoh: Surat aktif siswa sudah ditandatangani Kepala Madrasah, silakan diambil di loket TU."
+                className="w-full px-3 py-2 text-sm border border-stone-200 rounded-lg focus:outline-none focus:border-[#1E3A8A]"
+              />
+            </div>
+
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setSelectedReq(null)}
+                className="px-4 py-2 text-xs font-semibold border border-stone-200 rounded-lg text-stone-700 cursor-pointer"
+              >
+                Batal
+              </button>
+              <button
+                type="submit"
+                disabled={saving}
+                className="px-4 py-2 text-xs font-semibold bg-[#1E3A8A] text-white rounded-lg hover:bg-[#172D6E] cursor-pointer"
+              >
+                {saving ? 'Menyimpan...' : 'Simpan Status PTSP'}
+              </button>
+            </div>
+          </form>
         </div>
       )}
     </div>

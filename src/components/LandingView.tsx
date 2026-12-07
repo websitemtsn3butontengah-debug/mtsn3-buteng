@@ -1,4 +1,4 @@
-import { ArrowRight, BookOpen, Calendar, FileCheck2, GraduationCap } from 'lucide-react';
+import { ArrowRight, BookOpen, Calendar, ClipboardList, FileCheck2, GraduationCap, ShieldCheck } from 'lucide-react';
 import { Announcement, Course } from '../types/academic';
 import { AppSection } from './Navbar';
 import { ResilientImage } from './ResilientImage';
@@ -395,6 +395,44 @@ export function LandingView({
                         </p>
                         <p className="text-xs text-stone-500">
                           Formulir daring, unggah data rapor &amp; pantau hasil seleksi
+                        </p>
+                      </div>
+                    </div>
+                    <ArrowRight className="w-4 h-4 text-stone-400 shrink-0" />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('ptsp')}
+                    className="w-full flex items-center justify-between p-4 bg-white border border-stone-200 rounded-lg hover:border-[#1E3A8A] transition-colors text-left cursor-pointer"
+                  >
+                    <div className="flex items-center gap-3">
+                      <ClipboardList className="w-5 h-5 text-[#1E3A8A] shrink-0" />
+                      <div>
+                        <p className="text-sm font-semibold text-stone-900">
+                          Pelayanan Terpadu Satu Pintu (PTSP)
+                        </p>
+                        <p className="text-xs text-stone-500">
+                          Surat aktif siswa, legalisir ijazah/rapor, mutasi &amp; layanan publik
+                        </p>
+                      </div>
+                    </div>
+                    <ArrowRight className="w-4 h-4 text-stone-400 shrink-0" />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('zi')}
+                    className="w-full flex items-center justify-between p-4 bg-white border border-stone-200 rounded-lg hover:border-[#1E3A8A] transition-colors text-left cursor-pointer"
+                  >
+                    <div className="flex items-center gap-3">
+                      <ShieldCheck className="w-5 h-5 text-[#1E3A8A] shrink-0" />
+                      <div>
+                        <p className="text-sm font-semibold text-stone-900">
+                          Zona Integritas (WBK / WBBM)
+                        </p>
+                        <p className="text-xs text-stone-500">
+                          Maklumat pelayanan, pakta integritas &amp; kanal pengaduan resmi
                         </p>
                       </div>
                     </div>
