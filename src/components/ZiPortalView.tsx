@@ -252,7 +252,7 @@ export function ZiPortalView({ onNavigate }: ZiPortalViewProps) {
     useState<Omit<PtspContactSetting, 'updatedAt'>>(DEFAULT_PTSP_CONTACT);
 
   const detailSectionRef = useRef<HTMLElement | null>(null);
-  const posterSrc = `${import.meta.env.BASE_URL}assets/aistudio/Poster_Integritas_MTsN_3_Buton_Tengah_11ac742f.png`;
+  const posterSrc = `${import.meta.env.BASE_URL}assets/aistudio/Poster_Zona_Integritas_MTsN_3_Buton_Tengah_5e384c41.png`;
 
   useEffect(() => {
     let active = true;
@@ -298,67 +298,81 @@ export function ZiPortalView({ onNavigate }: ZiPortalViewProps) {
 
   return (
     <main className="max-w-[1200px] mx-auto px-4 sm:px-6 py-8 lg:py-12">
-      {/* Top Kampanye Stop Gratifikasi & 4-Menu Zona Integritas (sesuai referensi tata letak) */}
-      <section className="bg-white border border-stone-200 rounded-2xl p-6 sm:p-8 lg:p-10 mb-12">
-        <div className="text-center max-w-2xl mx-auto mb-6">
-          <p className="text-xs font-medium tracking-widest uppercase text-stone-500 mb-2">
-            Kementerian Agama RI · MTsN 3 Buton Tengah · Menuju WBK / WBBM
-          </p>
-          <h1 className="font-serif text-3xl lg:text-4xl font-semibold text-stone-900 tracking-tight">
-            Zona Integritas (ZI)
-          </h1>
-        </div>
-
-        {/* Centered Stop Gratifikasi Poster */}
-        <div className="max-w-[440px] mx-auto mb-8">
-          <div className="rounded-2xl border border-stone-200 bg-[#FAF9F6] overflow-hidden shadow-xs">
-            {!posterError ? (
-              <img
-                src={posterSrc}
-                alt="Poster Kampanye Stop Gratifikasi MTsN 3 Buton Tengah — Berintegritas, Melayani dengan Hati"
-                referrerPolicy="no-referrer"
-                onError={() => setPosterError(true)}
-                className="w-full h-auto block object-contain"
-              />
-            ) : (
-              <div className="aspect-square flex flex-col items-center justify-center p-8 text-center">
-                <ShieldCheck className="w-12 h-12 text-[#14532D] mb-3" />
-                <p className="font-serif text-2xl font-semibold text-stone-900">
-                  Stop Gratifikasi
-                </p>
-                <p className="text-sm text-stone-600 mt-1">
-                  MTsN 3 Buton Tengah · Bersih Melayani Tanpa Gratifikasi
-                </p>
-              </div>
-            )}
+      {/* Top Zona Integritas Backdrop & 4-Menu Zona Integritas */}
+      <section className="relative overflow-hidden bg-white border border-stone-200 rounded-2xl p-6 sm:p-8 lg:p-10 mb-12">
+        {!posterError && (
+          <div aria-hidden="true" className="absolute inset-0 pointer-events-none select-none">
+            <img
+              src={posterSrc}
+              alt=""
+              referrerPolicy="no-referrer"
+              className="w-full h-full object-cover opacity-20 blur-[3px] scale-105"
+            />
+            <div className="absolute inset-0 bg-gradient-to-b from-white/85 via-white/75 to-white/90" />
           </div>
-        </div>
+        )}
 
-        {/* 4 Core Zona Integritas Navigation Buttons */}
-        <div
-          role="tablist"
-          aria-label="Menu Zona Integritas MTsN 3 Buton Tengah"
-          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 max-w-5xl mx-auto"
-        >
-          {ZI_MENU_BUTTONS.map((btn) => {
-            const isActive = activeMenu === btn.id;
-            return (
-              <button
-                key={btn.id}
-                type="button"
-                role="tab"
-                aria-selected={isActive}
-                onClick={() => handleSelectMenu(btn.id)}
-                className={`px-4 py-3.5 rounded-full text-xs sm:text-[13px] font-semibold transition-all whitespace-nowrap cursor-pointer text-center border ${
-                  isActive
-                    ? 'bg-[#1E3A8A] text-white border-[#1E3A8A] ring-2 ring-offset-2 ring-[#1E3A8A]/40'
-                    : 'bg-[#2B3EA8] hover:bg-[#1E3A8A] text-white border-[#2B3EA8] opacity-90 hover:opacity-100'
-                }`}
-              >
-                {btn.label}
-              </button>
-            );
-          })}
+        <div className="relative z-10">
+          <div className="text-center max-w-2xl mx-auto mb-6">
+            <p className="text-xs font-medium tracking-widest uppercase text-stone-600 mb-2">
+              Kementerian Agama RI · MTsN 3 Buton Tengah · Menuju WBK / WBBM
+            </p>
+            <h1 className="font-serif text-3xl lg:text-4xl font-semibold text-stone-900 tracking-tight">
+              Zona Integritas (ZI)
+            </h1>
+          </div>
+
+          {/* Centered Zona Integritas Poster */}
+          <div className="max-w-[460px] mx-auto mb-8">
+            <div className="rounded-2xl border border-stone-200 bg-white overflow-hidden shadow-sm">
+              {!posterError ? (
+                <img
+                  src={posterSrc}
+                  alt="Poster Zona Integritas MTsN 3 Buton Tengah — Menuju WBK dan WBBM, No Korupsi No Gratifikasi No Pungli"
+                  referrerPolicy="no-referrer"
+                  onError={() => setPosterError(true)}
+                  className="w-full h-auto block object-contain"
+                />
+              ) : (
+                <div className="aspect-square flex flex-col items-center justify-center p-8 text-center">
+                  <ShieldCheck className="w-12 h-12 text-[#14532D] mb-3" />
+                  <p className="font-serif text-2xl font-semibold text-stone-900">
+                    Zona Integritas WBK / WBBM
+                  </p>
+                  <p className="text-sm text-stone-600 mt-1">
+                    MTsN 3 Buton Tengah · No Korupsi, No Gratifikasi, No Pungli
+                  </p>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* 4 Core Zona Integritas Navigation Buttons */}
+          <div
+            role="tablist"
+            aria-label="Menu Zona Integritas MTsN 3 Buton Tengah"
+            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 max-w-5xl mx-auto"
+          >
+            {ZI_MENU_BUTTONS.map((btn) => {
+              const isActive = activeMenu === btn.id;
+              return (
+                <button
+                  key={btn.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  onClick={() => handleSelectMenu(btn.id)}
+                  className={`px-4 py-3.5 rounded-full text-xs sm:text-[13px] font-semibold transition-all whitespace-nowrap cursor-pointer text-center border ${
+                    isActive
+                      ? 'bg-[#1E3A8A] text-white border-[#1E3A8A] ring-2 ring-offset-2 ring-[#1E3A8A]/40'
+                      : 'bg-[#2B3EA8] hover:bg-[#1E3A8A] text-white border-[#2B3EA8] opacity-90 hover:opacity-100'
+                  }`}
+                >
+                  {btn.label}
+                </button>
+              );
+            })}
+          </div>
         </div>
       </section>
 
