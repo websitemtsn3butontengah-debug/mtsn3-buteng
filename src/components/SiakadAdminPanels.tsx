@@ -21,9 +21,11 @@ import {
   Course,
   DayOfWeek,
   DEFAULT_PTSP_CONTACT,
+  formatIndonesianDate,
   formatPpdbStatusLabel,
   formatPtspStatusLabel,
   formatRoleLabel,
+  getTodayLocalIsoDate,
   GradeLevel,
   MajorType,
   PpdbApplication,
@@ -353,6 +355,7 @@ export function DirectoryAdminPanel({
   // Announcement form state
   const [annTitle, setAnnTitle] = useState('');
   const [annCat, setAnnCat] = useState<AnnouncementCategory>('Akademik');
+  const [annDate, setAnnDate] = useState(getTodayLocalIsoDate());
   const [annSummary, setAnnSummary] = useState('');
   const [annContent, setAnnContent] = useState('');
   const [annPinned, setAnnPinned] = useState(false);
@@ -375,17 +378,21 @@ export function DirectoryAdminPanel({
       setFeedback('Judul minimal 5 karakter, ringkasan & isi minimal 10 karakter.');
       return;
     }
+    const cleanDate = annDate.trim() || getTodayLocalIsoDate();
+    if (!BLUEPRINT_LIMITS.datePattern.test(cleanDate)) {
+      setFeedback('Format tanggal informasi harus YYYY-MM-DD.');
+      return;
+    }
     setSaving(true);
     setFeedback(null);
     const id = `ann_${Date.now()}`;
-    const today = new Date().toISOString().slice(0, 10);
     try {
       await setDoc(doc(db, 'announcements', id), {
         title: annTitle.trim().slice(0, BLUEPRINT_LIMITS.announcementTitle.max),
         category: annCat,
         summary: annSummary.trim().slice(0, BLUEPRINT_LIMITS.announcementSummary.max),
         content: annContent.trim().slice(0, BLUEPRINT_LIMITS.announcementContent.max),
-        publishedDate: today,
+        publishedDate: cleanDate,
         isPinned: annPinned,
         authorId: currentUid,
         authorName: currentUserName.slice(0, 100),
@@ -393,10 +400,13 @@ export function DirectoryAdminPanel({
         updatedAt: serverTimestamp(),
       });
       setAnnTitle('');
+      setAnnDate(getTodayLocalIsoDate());
       setAnnSummary('');
       setAnnContent('');
       setAnnPinned(false);
-      setFeedback('Pengumuman resmi berhasil dipublikasikan.');
+      setFeedback(
+        `Pengumuman resmi tertanggal ${formatIndonesianDate(cleanDate)} berhasil dipublikasikan ke Beranda.`
+      );
       await onRefresh();
     } catch (error) {
       handleFirestoreError(error, OperationType.CREATE, `announcements/${id}`);
@@ -543,16 +553,31 @@ export function DirectoryAdminPanel({
               placeholder="Judul pengumuman resmi"
               className="w-full px-3 py-2 text-sm border border-stone-200 rounded-lg focus:outline-none focus:border-[#1E3A8A]"
             />
-            <select
-              value={annCat}
-              onChange={(e) => setAnnCat(e.target.value as AnnouncementCategory)}
-              className="w-full px-3 py-2 text-sm bg-white border border-stone-200 rounded-lg"
-            >
-              <option value="Akademik">Akademik</option>
-              <option value="PPDB">PPDB</option>
-              <option value="Prestasi">Prestasi</option>
-              <option value="Kegiatan">Kegiatan</option>
-            </select>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs text-stone-600 mb-1">Kategori</label>
+                <select
+                  value={annCat}
+                  onChange={(e) => setAnnCat(e.target.value as AnnouncementCategory)}
+                  className="w-full px-3 py-2 text-sm bg-white border border-stone-200 rounded-lg"
+                >
+                  <option value="Akademik">Akademik</option>
+                  <option value="PPDB">PPDB</option>
+                  <option value="Prestasi">Prestasi</option>
+                  <option value="Kegiatan">Kegiatan</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs text-stone-600 mb-1">Tanggal Informasi</label>
+                <input
+                  type="date"
+                  required
+                  value={annDate}
+                  onChange={(e) => setAnnDate(e.target.value)}
+                  className="w-full px-3 py-2 text-sm font-mono tabular-nums bg-white border border-stone-200 rounded-lg focus:outline-none focus:border-[#1E3A8A]"
+                />
+              </div>
+            </div>
             <textarea
               required
               rows={2}
@@ -602,7 +627,7 @@ export function DirectoryAdminPanel({
                 <div key={item.id} className="p-4 flex items-start justify-between gap-4">
                   <div>
                     <p className="text-xs text-stone-500 tabular-nums">
-                      {item.category} · {item.publishedDate}
+                      {item.category} · {formatIndonesianDate(item.publishedDate)}
                     </p>
                     <p className="text-sm font-semibold text-stone-900 mt-0.5">{item.title}</p>
                     <p className="text-xs text-stone-600 mt-1 line-clamp-2">{item.summary}</p>

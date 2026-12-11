@@ -238,6 +238,41 @@ export function normalizeWhatsAppDigits(raw: string): string {
   return digits;
 }
 
+const INDONESIAN_MONTHS = [
+  'Januari',
+  'Februari',
+  'Maret',
+  'April',
+  'Mei',
+  'Juni',
+  'Juli',
+  'Agustus',
+  'September',
+  'Oktober',
+  'November',
+  'Desember',
+];
+
+export function getTodayLocalIsoDate(): string {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+export function formatIndonesianDate(isoDate?: string | null): string {
+  if (!isoDate) return '';
+  const match = /^([0-9]{4})-([0-9]{2})-([0-9]{2})$/.exec(isoDate.trim());
+  if (!match) return isoDate;
+  const year = match[1];
+  const monthIndex = Number(match[2]) - 1;
+  const day = Number(match[3]);
+  const monthName = INDONESIAN_MONTHS[monthIndex];
+  if (!monthName || Number.isNaN(day)) return isoDate;
+  return `${day} ${monthName} ${year}`;
+}
+
 export const BOOTSTRAPPED_ADMIN_EMAIL = 'mtsn3butontengahmawasangka@gmail.com';
 
 // Verbatim constraints synchronized with firebase-blueprint.json

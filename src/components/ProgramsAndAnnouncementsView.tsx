@@ -1,6 +1,12 @@
 import { useMemo, useState } from 'react';
 import { BookOpen, Calendar, Search, X } from 'lucide-react';
-import { Announcement, AnnouncementCategory, Course, GradeLevel } from '../types/academic';
+import {
+  Announcement,
+  AnnouncementCategory,
+  Course,
+  formatIndonesianDate,
+  GradeLevel,
+} from '../types/academic';
 import { AppSection } from './Navbar';
 
 interface ProgramsAndAnnouncementsViewProps {
@@ -266,7 +272,7 @@ export function ProgramsAndAnnouncementsView({
                 <div className="flex items-center gap-2 text-xs text-stone-500 mb-2.5 tabular-nums">
                   <span className="font-semibold text-[#1E3A8A]">{item.category}</span>
                   <span aria-hidden="true">·</span>
-                  <span>{item.publishedDate}</span>
+                  <span>{formatIndonesianDate(item.publishedDate)}</span>
                   {item.isPinned && (
                     <>
                       <span aria-hidden="true">·</span>
@@ -308,7 +314,7 @@ export function ProgramsAndAnnouncementsView({
                 <div className="flex items-center gap-2 text-xs text-stone-500 mb-2 tabular-nums">
                   <span className="font-semibold text-[#1E3A8A]">{selectedArticle.category}</span>
                   <span aria-hidden="true">·</span>
-                  <span>{selectedArticle.publishedDate}</span>
+                  <span>{formatIndonesianDate(selectedArticle.publishedDate)}</span>
                   <span aria-hidden="true">·</span>
                   <span>{selectedArticle.authorName}</span>
                 </div>

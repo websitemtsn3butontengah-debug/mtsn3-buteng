@@ -10,7 +10,7 @@ import {
   ShieldCheck,
   X,
 } from 'lucide-react';
-import { Announcement, Course } from '../types/academic';
+import { Announcement, Course, formatIndonesianDate } from '../types/academic';
 import { AppSection } from './Navbar';
 import { ResilientImage } from './ResilientImage';
 
@@ -173,8 +173,8 @@ export function LandingView({
         <div className="max-w-[1200px] mx-auto px-4 sm:px-6">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8 pb-4 border-b border-stone-200">
             <div>
-              <p className="text-xs font-medium tracking-widest uppercase text-stone-500 mb-1.5">
-                Kabar Beranda · Kementerian Agama RI · Keterbukaan Informasi Publik 2026
+              <p className="text-xs font-medium tracking-widest uppercase text-stone-500 mb-1.5 tabular-nums">
+                Kabar Beranda · {formatIndonesianDate('2026-12-11')} · Kementerian Agama RI
               </p>
               <h2
                 id="kabar-beranda-heading"
@@ -220,8 +220,8 @@ export function LandingView({
 
             <article className="lg:col-span-7 flex flex-col justify-between">
               <div>
-                <p className="text-xs font-medium tracking-wider uppercase text-[#14532D] mb-2">
-                  Anugerah Keterbukaan Informasi Publik 2026 · Komisi Informasi Pusat
+                <p className="text-xs font-medium tracking-wider uppercase text-[#14532D] mb-2 tabular-nums">
+                  {formatIndonesianDate('2026-12-11')} · Anugerah Keterbukaan Informasi Publik 2026 · Komisi Informasi Pusat
                 </p>
                 <h3
                   className="font-serif text-2xl lg:text-3xl font-semibold text-stone-900 tracking-tight leading-snug mb-5"
@@ -498,7 +498,7 @@ export function LandingView({
                       <div className="flex items-center gap-2 text-xs text-stone-500 mb-1.5 tabular-nums">
                         <span className="font-medium text-[#1E3A8A]">{item.category}</span>
                         <span aria-hidden="true">·</span>
-                        <span>{item.publishedDate}</span>
+                        <span>{formatIndonesianDate(item.publishedDate)}</span>
                         <span aria-hidden="true">·</span>
                         <span>{item.authorName}</span>
                       </div>
