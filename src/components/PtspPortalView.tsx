@@ -32,7 +32,12 @@ import {
   X,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { db, handleFirestoreError, OperationType } from '../firebase';
+import {
+  db,
+  handleFirestoreError,
+  isTransientOfflineError,
+  OperationType,
+} from '../firebase';
 import {
   DEFAULT_PTSP_CONTACT,
   formatPtspStatusLabel,
@@ -332,8 +337,7 @@ export function PtspPortalView() {
         });
       }
     } catch (error) {
-      const msg = error instanceof Error ? error.message.toLowerCase() : String(error).toLowerCase();
-      if (!msg.includes('offline') && !msg.includes('unavailable')) {
+      if (!isTransientOfflineError(error)) {
         handleFirestoreError(error, OperationType.GET, 'site_settings/ptsp');
       }
     }
@@ -372,7 +376,13 @@ export function PtspPortalView() {
       );
       setMySurveyCount(surveySnap.size);
     } catch (error) {
-      handleFirestoreError(error, OperationType.LIST, 'ptsp_requests');
+      if (isTransientOfflineError(error)) {
+        setFormError(
+          'Gagal memuat riwayat pengajuan dari server karena koneksi sedang lambat/offline. Silakan segarkan halaman atau coba kembali beberapa saat lagi.'
+        );
+      } else {
+        handleFirestoreError(error, OperationType.LIST, 'ptsp_requests');
+      }
     } finally {
       setLoadingRequests(false);
     }

@@ -22,7 +22,12 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { db, handleFirestoreError, OperationType } from '../firebase';
+import {
+  db,
+  handleFirestoreError,
+  isTransientOfflineError,
+  OperationType,
+} from '../firebase';
 import {
   formatPpdbStatusLabel,
   PpdbApplication,
@@ -137,7 +142,13 @@ export function PpdbPortalView() {
       }));
       setApplications(rows);
     } catch (error) {
-      handleFirestoreError(error, OperationType.LIST, path);
+      if (isTransientOfflineError(error)) {
+        setFormError(
+          'Gagal memuat riwayat pendaftaran dari server karena koneksi sedang lambat/offline. Silakan segarkan halaman atau coba kembali beberapa saat lagi.'
+        );
+      } else {
+        handleFirestoreError(error, OperationType.LIST, path);
+      }
     } finally {
       setLoadingApps(false);
     }

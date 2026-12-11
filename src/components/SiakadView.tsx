@@ -27,7 +27,12 @@ import {
   Users,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { db, handleFirestoreError, OperationType } from '../firebase';
+import {
+  db,
+  handleFirestoreError,
+  isTransientOfflineError,
+  OperationType,
+} from '../firebase';
 import {
   Announcement,
   AttendanceRecord,
@@ -198,7 +203,13 @@ export function SiakadView({ courses, announcements, onRefreshPublic }: SiakadVi
         setAllUsers(usersSnap.docs.map((d) => d.data() as UserProfile));
       }
     } catch (error) {
-      handleFirestoreError(error, OperationType.LIST, 'siakad_collections');
+      if (isTransientOfflineError(error)) {
+        setSeedMessage(
+          'Koneksi ke server SIAKAD sedang lambat/offline. Silakan segarkan halaman beberapa saat lagi.'
+        );
+      } else {
+        handleFirestoreError(error, OperationType.LIST, 'siakad_collections');
+      }
     } finally {
       setLoadingData(false);
     }

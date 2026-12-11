@@ -7,10 +7,12 @@ const app = initializeApp(firebaseConfig);
 
 export const db = initializeFirestore(
   app,
-  {
-    experimentalAutoDetectLongPolling: true,
-    experimentalLongPollingOptions: { timeoutSeconds: 15 },
-  },
+  typeof window !== 'undefined'
+    ? {
+        experimentalForceLongPolling: true,
+        experimentalLongPollingOptions: { timeoutSeconds: 5 },
+      }
+    : {},
   firebaseConfig.firestoreDatabaseId
 );
 export const auth = getAuth(app);
@@ -41,6 +43,41 @@ export interface FirestoreErrorInfo {
       email?: string | null;
     }[];
   };
+}
+
+export function isTransientOfflineError(error: unknown): boolean {
+  const msg = (error instanceof Error ? error.message : String(error)).toLowerCase();
+  return (
+    msg.includes('the client is offline') ||
+    msg.includes('unavailable') ||
+    msg.includes('network') ||
+    msg.includes("didn't respond")
+  );
+}
+
+export async function pingFirestoreRest(): Promise<boolean> {
+  if (!firebaseConfig.projectId || !firebaseConfig.apiKey || !firebaseConfig.firestoreDatabaseId) {
+    return false;
+  }
+  try {
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = controller ? setTimeout(() => controller.abort(), 5000) : null;
+    const res = await fetch(
+      `https://firestore.googleapis.com/v1/projects/${firebaseConfig.projectId}/databases/${firebaseConfig.firestoreDatabaseId}/documents:runQuery?key=${firebaseConfig.apiKey}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          structuredQuery: { from: [{ collectionId: 'announcements' }], limit: 1 },
+        }),
+        signal: controller?.signal,
+      }
+    );
+    if (timer) clearTimeout(timer);
+    return res.ok;
+  } catch {
+    return false;
+  }
 }
 
 export function handleFirestoreError(
@@ -77,7 +114,10 @@ async function testConnection() {
     await getDocFromServer(doc(db, 'test', 'connection'));
   } catch (error) {
     if (error instanceof Error && error.message.includes('the client is offline')) {
-      console.error('Please check your Firebase configuration.');
+      const restReachable = await pingFirestoreRest();
+      if (!restReachable) {
+        console.error('Please check your Firebase configuration.');
+      }
     }
   }
 }

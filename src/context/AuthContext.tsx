@@ -16,6 +16,7 @@ import {
   db,
   googleProvider,
   handleFirestoreError,
+  isTransientOfflineError,
   OperationType,
 } from '../firebase';
 import {
@@ -52,6 +53,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [signingIn, setSigningIn] = useState(false);
 
   const syncUserDocument = useCallback(async (firebaseUser: User) => {
+    setAuthError(null);
     const uid = firebaseUser.uid;
     const isBootstrapped =
       firebaseUser.emailVerified &&
@@ -116,6 +118,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setPrivateInfo(privSnap.data() as UserPrivateInfo);
       }
     } catch (error) {
+      if (isTransientOfflineError(error)) {
+        setAuthError(
+          'Koneksi ke server data sedang lambat. Silakan segarkan halaman atau coba masuk kembali beberapa saat lagi.'
+        );
+        return;
+      }
       handleFirestoreError(error, OperationType.WRITE, `users/${uid}`);
     }
   }, []);

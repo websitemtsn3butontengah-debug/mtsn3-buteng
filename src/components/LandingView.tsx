@@ -1,4 +1,15 @@
-import { ArrowRight, BookOpen, Calendar, ClipboardList, FileCheck2, GraduationCap, ShieldCheck } from 'lucide-react';
+import { useState } from 'react';
+import {
+  ArrowRight,
+  BookOpen,
+  Calendar,
+  ClipboardList,
+  FileCheck2,
+  GraduationCap,
+  Maximize2,
+  ShieldCheck,
+  X,
+} from 'lucide-react';
 import { Announcement, Course } from '../types/academic';
 import { AppSection } from './Navbar';
 import { ResilientImage } from './ResilientImage';
@@ -59,6 +70,8 @@ export function LandingView({
 }: LandingViewProps) {
   const featuredAnnouncements = announcements.slice(0, 3);
   const featuredCourses = courses.slice(0, 4);
+  const [kabarPosterZoomOpen, setKabarPosterZoomOpen] = useState(false);
+  const kabarKemenagPosterSrc = `${import.meta.env.BASE_URL}assets/aistudio/WhatsApp_Image_2026-12-11_at_15.00.52_0a7c64bd.jpeg`;
 
   return (
     <main>
@@ -152,8 +165,137 @@ export function LandingView({
         </div>
       </section>
 
+      {/* Featured Section: Kabar Beranda */}
+      <section
+        aria-labelledby="kabar-beranda-heading"
+        className="border-t border-stone-200 bg-white py-12 lg:py-16"
+      >
+        <div className="max-w-[1200px] mx-auto px-4 sm:px-6">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8 pb-4 border-b border-stone-200">
+            <div>
+              <p className="text-xs font-medium tracking-widest uppercase text-stone-500 mb-1.5">
+                Kabar Beranda · Kementerian Agama RI · Keterbukaan Informasi Publik 2026
+              </p>
+              <h2
+                id="kabar-beranda-heading"
+                className="font-serif text-2xl lg:text-3xl font-semibold text-stone-900 tracking-tight"
+              >
+                Kabar Utama Madrasah &amp; Kementerian Agama
+              </h2>
+            </div>
+            <button
+              type="button"
+              onClick={() => onNavigate('zi')}
+              className="inline-flex items-center gap-2 text-xs font-semibold text-[#1E3A8A] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              Portal Keterbukaan &amp; Zona Integritas
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
+            <div className="lg:col-span-5">
+              <figure>
+                <div className="relative rounded-xl overflow-hidden border border-stone-200 bg-stone-100 group">
+                  <ResilientImage
+                    src={kabarKemenagPosterSrc}
+                    alt="Selamat & Sukses Kementerian Agama RI sebagai Badan Publik Informatif Peringkat 1 Kategori Kementerian pada Anugerah Keterbukaan Informasi Publik 2026 dari Komisi Informasi Pusat (KIP)"
+                    className="w-full h-auto block object-contain"
+                    caption="Kementerian Agama RI — Badan Publik Informatif Peringkat 1 (2026)"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setKabarPosterZoomOpen(true)}
+                    className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-stone-900/80 text-white text-xs font-medium hover:bg-stone-900 transition-colors cursor-pointer backdrop-blur-xs"
+                  >
+                    <Maximize2 className="w-3.5 h-3.5" />
+                    Perbesar Poster
+                  </button>
+                </div>
+                <figcaption className="text-xs font-serif italic text-stone-500 mt-2.5">
+                  Fig. 2 — Penganugerahan Badan Publik Informatif Peringkat 1 Kategori Kementerian tahun 2026 oleh Komisi Informasi Pusat (empat tahun berturut-turut 2023–2026).
+                </figcaption>
+              </figure>
+            </div>
+
+            <article className="lg:col-span-7 flex flex-col justify-between">
+              <div>
+                <p className="text-xs font-medium tracking-wider uppercase text-[#14532D] mb-2">
+                  Anugerah Keterbukaan Informasi Publik 2026 · Komisi Informasi Pusat
+                </p>
+                <h3
+                  className="font-serif text-2xl lg:text-3xl font-semibold text-stone-900 tracking-tight leading-snug mb-5"
+                  style={{ textWrap: 'balance' }}
+                >
+                  Kementerian Agama Raih Peringkat Pertama Badan Publik Informatif Kategori Kementerian 2026
+                </h3>
+
+                <div className="space-y-4 max-w-[65ch] text-[15px] sm:text-base text-stone-700 leading-relaxed">
+                  <p>
+                    Kementerian Agama meraih peringkat pertama Badan Publik Informatif kategori
+                    Kementerian pada Anugerah Keterbukaan Informasi Publik 2026 dari Komisi
+                    Informasi Pusat (KIP).
+                  </p>
+                  <p>
+                    Menteri Agama Nasaruddin Umar berterima kasih kepada KIP dan seluruh jajaran
+                    Kemenag. Ia menegaskan capaian ini adalah hasil kerja bersama serta mengajak
+                    humas pusat hingga daerah terus meningkatkan kinerja karena keterbukaan
+                    informasi dikehendaki masyarakat.
+                  </p>
+                </div>
+              </div>
+
+              <div className="mt-8 pt-6 border-t border-stone-200 grid grid-cols-1 sm:grid-cols-3 gap-5">
+                <div>
+                  <p className="font-mono text-xl font-semibold text-[#1E3A8A] tabular-nums">
+                    Peringkat 1
+                  </p>
+                  <p className="text-xs text-stone-600 mt-1">
+                    Badan Publik Informatif Kategori Kementerian KIP 2026
+                  </p>
+                </div>
+                <div>
+                  <p className="font-mono text-xl font-semibold text-[#14532D] tabular-nums">
+                    2023 – 2026
+                  </p>
+                  <p className="text-xs text-stone-600 mt-1">
+                    Empat tahun berturut-turut meraih predikat Informatif
+                  </p>
+                </div>
+                <div>
+                  <p className="font-mono text-xl font-semibold text-stone-900 tabular-nums">
+                    PTSP &amp; ZI
+                  </p>
+                  <p className="text-xs text-stone-600 mt-1">
+                    Komitmen keterbukaan informasi hingga satuan kerja madrasah
+                  </p>
+                </div>
+              </div>
+
+              <div className="mt-7 flex flex-wrap items-center gap-4">
+                <button
+                  type="button"
+                  onClick={() => onNavigate('ptsp')}
+                  className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#1E3A8A] text-white text-xs font-semibold rounded-lg hover:bg-[#172D6E] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  Akses Layanan PTSP Online
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('pengumuman')}
+                  className="inline-flex items-center gap-2 px-3 py-2 text-xs font-semibold text-stone-800 hover:text-[#1E3A8A] underline underline-offset-4 decoration-stone-300 hover:decoration-[#1E3A8A] whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  Lihat Pengumuman Madrasah
+                </button>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
       {/* Section 1: Program Pendidikan & Fasilitas (Asymmetric Bento Grid) */}
-      <section className="border-t border-stone-200 bg-white py-14 lg:py-20">
+      <section className="border-t border-stone-200 bg-[#FAF9F6] py-14 lg:py-20">
         <div className="max-w-[1200px] mx-auto px-4 sm:px-6">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
             <div className="max-w-2xl">
@@ -205,7 +347,7 @@ export function LandingView({
                   />
                 </div>
                 <figcaption className="text-xs font-serif italic text-stone-500 mt-2">
-                  Fig. 2 — Ruang Perpustakaan &amp; Literasi Madrasah untuk kajian kitab, buku ajar, dan bacaan ilmiah.
+                  Fig. 3 — Ruang Perpustakaan &amp; Literasi Madrasah untuk kajian kitab, buku ajar, dan bacaan ilmiah.
                 </figcaption>
               </figure>
 
@@ -219,7 +361,7 @@ export function LandingView({
                   />
                 </div>
                 <figcaption className="text-xs font-serif italic text-stone-500 mt-2">
-                  Fig. 3 — Laboratorium IPA untuk praktikum sains siswa kelas VII–IX.
+                  Fig. 4 — Laboratorium IPA untuk praktikum sains siswa kelas VII–IX.
                 </figcaption>
               </figure>
 
@@ -233,7 +375,7 @@ export function LandingView({
                   />
                 </div>
                 <figcaption className="text-xs font-serif italic text-stone-500 mt-2">
-                  Fig. 4 — Aula madrasah untuk seminar keagamaan, wisuda tahfidz, dan forum wali murid.
+                  Fig. 5 — Aula madrasah untuk seminar keagamaan, wisuda tahfidz, dan forum wali murid.
                 </figcaption>
               </figure>
             </div>
@@ -242,7 +384,7 @@ export function LandingView({
       </section>
 
       {/* Section 2: Proof of Impact & Attributed Testimonials */}
-      <section className="border-t border-stone-200 bg-[#FAF9F6] py-14 lg:py-20">
+      <section className="border-t border-stone-200 bg-white py-14 lg:py-20">
         <div className="max-w-[1200px] mx-auto px-4 sm:px-6">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
             <div className="lg:col-span-5">
@@ -281,12 +423,12 @@ export function LandingView({
               {TESTIMONIALS.map((item) => (
                 <article
                   key={item.name}
-                  className="bg-white border border-stone-200 rounded-xl p-6 flex flex-col justify-between"
+                  className="bg-[#FAF9F6] border border-stone-200 rounded-xl p-6 flex flex-col justify-between"
                 >
                   <p className="text-sm text-stone-700 leading-relaxed mb-6">
                     &ldquo;{item.statement}&rdquo;
                   </p>
-                  <div className="pt-4 border-t border-stone-100">
+                  <div className="pt-4 border-t border-stone-200">
                     <p className="text-sm font-semibold text-stone-900">{item.name}</p>
                     <p className="text-xs text-stone-500 mt-0.5">
                       {item.role} · {item.org}
@@ -300,7 +442,7 @@ export function LandingView({
       </section>
 
       {/* Section 3: Live Announcements & Digital Services Preview */}
-      <section className="border-t border-stone-200 bg-white py-14 lg:py-20">
+      <section className="border-t border-stone-200 bg-[#FAF9F6] py-14 lg:py-20">
         <div className="max-w-[1200px] mx-auto px-4 sm:px-6">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
             {/* Announcements Column */}
@@ -333,7 +475,7 @@ export function LandingView({
                   ))}
                 </div>
               ) : featuredAnnouncements.length === 0 ? (
-                <div className="border border-stone-200 rounded-xl p-8 text-center bg-[#FAF9F6]">
+                <div className="border border-stone-200 rounded-xl p-8 text-center bg-white">
                   <p className="text-sm font-medium text-stone-800 mb-1">
                     Belum ada pengumuman yang diterbitkan
                   </p>
@@ -372,7 +514,7 @@ export function LandingView({
 
             {/* Direct Gateway to SIAKAD & PPDB */}
             <div className="lg:col-span-5 flex flex-col gap-6">
-              <div className="border border-stone-200 rounded-xl p-6 bg-[#FAF9F6]">
+              <div className="border border-stone-200 rounded-xl p-6 bg-white">
                 <h2 className="font-serif text-xl font-semibold text-stone-900 mb-2">
                   Layanan Terintegrasi Daring
                 </h2>
@@ -484,6 +626,46 @@ export function LandingView({
           </div>
         </div>
       </section>
+
+      {kabarPosterZoomOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-stone-950/75 backdrop-blur-xs p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="kabar-poster-modal-title"
+          onClick={() => setKabarPosterZoomOpen(false)}
+        >
+          <div
+            className="relative w-full max-w-2xl bg-white rounded-2xl border border-stone-200 shadow-2xl overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-4 px-5 py-3.5 border-b border-stone-200">
+              <p
+                id="kabar-poster-modal-title"
+                className="text-xs font-semibold text-stone-800 truncate"
+              >
+                Anugerah Keterbukaan Informasi Publik 2026 — Kementerian Agama RI
+              </p>
+              <button
+                type="button"
+                onClick={() => setKabarPosterZoomOpen(false)}
+                aria-label="Tutup tampilan poster"
+                className="p-1.5 rounded-lg text-stone-500 hover:text-stone-900 hover:bg-stone-100 transition-colors cursor-pointer shrink-0"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="bg-stone-100 p-3 sm:p-4 max-h-[82vh] overflow-y-auto flex justify-center">
+              <img
+                src={kabarKemenagPosterSrc}
+                alt="Poster Kementerian Agama RI Badan Publik Informatif Peringkat 1 Tahun 2026"
+                referrerPolicy="no-referrer"
+                className="w-full max-w-xl h-auto rounded-lg object-contain"
+              />
+            </div>
+          </div>
+        </div>
+      )}
     </main>
   );
 }
